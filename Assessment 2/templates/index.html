@@ -1,0 +1,147 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather App — Live & Saved</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <h1>Weather App <span class="badge">by {{ site_owner }}</span></h1>
+      <div class="header-right">
+
+        <nav class="nav">
+          <a class="btn" href="/records/new">➕ Create Travel Plan</a>
+          <a class="btn" href="/records">📄 View Saved Plans </a>
+          <a class="btn" href="/export/csv">⬇ CSV</a>
+        </nav>
+        <button class="btn" id="infoBtn">ℹ️ Info</button>
+      </div>
+    </header>
+
+    <form id="f" class="form">
+      <label>Location (city / landmark / zip or "lat,lon")</label>
+      <input id="q" placeholder="e.g. 21045 or New York or 41.88,-87.63" />
+      <label>Units</label>
+      <select id="units">
+        <option value="metric">Metric (°C, m/s)</option>
+        <option value="imperial">US (°F, mph)</option>
+        <option value="standard">Standard (K)</option>
+      </select>
+      <div>
+        <button class="btn">Get Weather</button>
+        <button type="button" class="btn" id="loc">Use My Location</button>
+      </div>
+    </form>
+
+    <pre id="err" class="muted"></pre>
+
+    <h3 id="loclbl"></h3>
+    <div id="visit" class="muted"></div>
+    <div id="safety" class="muted"></div>
+    <div id="current" class="row"></div>
+    <h3>5-Day Forecast</h3>
+    <div id="forecast" class="row"></div>
+
+    <div id="ytWrap" style="display:none">
+      <h3>Recommended videos</h3>
+      <div id="yt" class="video-grid"></div>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <dialog id="infoModal" style="max-width:700px;border:1px solid #1e2a46;border-radius:12px;background:#0f1729;color:#e8eefc">
+    <div style="padding:16px">
+      <h2>About PM Accelerator</h2>
+      <p>
+        The Product Manager Accelerator Program is designed to support PM professionals through every stage of their careers. From students looking for entry-level jobs to Directors looking to take on a leadership role, our program has helped over hundreds of students fulfill their career aspirations. Our Product Manager Accelerator community are ambitious and committed. Through our program they have learnt, honed and developed new PM and leadership skills, giving them a strong foundation for their future endeavors.
+      </p>
+      <p>
+        Learn more on LinkedIn: 
+        <a href="https://www.linkedin.com/school/pmaccelerator/about/" target="_blank" rel="noreferrer">Product Manager Accelerator</a>
+      </p>
+      <div style="text-align:right;margin-top:10px">
+        <button class="btn" id="closeInfo">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+function tile(label, value){ return `<div class="tile"><div class="label">${label}</div><div>${value}</div></div>`; }
+function img(url){ return url ? `<img src="${url}" alt="" width="64" height="64">` : ""; }
+
+function render(data){
+  $("#err").textContent = "";
+  $("#loclbl").textContent = data.location_label || "";
+  $("#visit").textContent = data.visit_tip ? "Best time to travel: " + data.visit_tip : "";
+  if (data.safety){
+    $("#safety").textContent = `Safety index: ${data.safety.score}/100 — ${data.safety.advice}`;
+  }
+
+  const c = data.current;
+  $("#current").innerHTML = [
+    tile("Now", img(c.icon_url)),
+    tile("Temp", `<span style="font-size:40px">${Math.round(c.temperature)}${data.units.temp}</span>`),
+    tile("Feels Like", `${Math.round(c.feels_like)}${data.units.temp}`),
+    tile("Wind", `${c.wind_speed ?? "-"} ${data.units.wind}`),
+    tile("Humidity", `${c.humidity}%`),
+    tile("Pressure", `${c.pressure} hPa`)
+  ].join("");
+
+  $("#forecast").innerHTML = (data.daily || []).map(d => `
+    <div class="tile">
+      <div class="label">${new Date(d.date).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}</div>
+      ${img(d.icon_url)}
+      <div>H: ${Math.round(d.temp_max)}${data.units.temp} • L: ${Math.round(d.temp_min)}${data.units.temp}</div>
+      <div class="label">Wind max: ${d.wind_max} ${data.units.wind} • POP: ${d.pop_max}%</div>
+    </div>
+  `).join("");
+
+  // YouTube previews
+  const vids = data.youtube || [];
+  if (vids.length){
+    $("#ytWrap").style.display = "";
+    $("#yt").innerHTML = vids.map(v => `
+      <div>
+        <iframe src="${v.embed_url}" title="${v.title}" allowfullscreen loading="lazy"></iframe>
+        <div class="label"><a href="${v.url}" target="_blank" rel="noreferrer">${v.title}</a></div>
+      </div>
+    `).join("");
+  } else {
+    $("#ytWrap").style.display = "none";
+    $("#yt").innerHTML = "";
+  }
+}
+
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  const units = $("#units").value;
+  const res = await fetch("/api/weather?" + new URLSearchParams({q, units}));
+  const data = await res.json();
+  if (data.error){ $("#err").textContent = data.error; return; }
+  render(data);
+});
+
+$("#loc").addEventListener("click", () => {
+  const units = $("#units").value;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
+    const res = await fetch("/api/weather?" + new URLSearchParams({lat: latitude, lon: longitude, units}));
+    const data = await res.json();
+    if (data.error){ $("#err").textContent = data.error; return; }
+    render(data);
+  }, (err) => { $("#err").textContent = err.message; }, { enableHighAccuracy: true });
+});
+
+// Info modal behavior
+const infoModal = $("#infoModal");
+$("#infoBtn").addEventListener("click", () => infoModal.showModal());
+$("#closeInfo").addEventListener("click", () => infoModal.close());
+</script>
+</body>
+</html>

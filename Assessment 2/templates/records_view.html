@@ -1,0 +1,64 @@
+
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record</title><link rel="stylesheet" href="/static/styles.css"></head><body>
+<div class="container"><header class="page-header">
+  <h1>Weather for {{ rec.location_label }} <span class="badge">by {{ site_owner }}</span></h1>
+  <nav class="nav"><a class="btn" href="/">🏠 Live Weather</a><a class="btn" href="/records">📄 All Records</a><a class="btn" href="{{ url_for('records_edit', record_id=rec.id) }}">✏️ Edit</a></nav>
+</header>
+<div class="grid2">
+  <div class="card">
+    <h3>Request</h3>
+    <div><strong>Query:</strong> {{ rec.query_text }}</div>
+    <div><strong>Dates:</strong> {{ rec.start_date }} → {{ rec.end_date }}</div>
+    <div><strong>Units:</strong> {{ rec.units }}</div>
+    <div><strong>Coords:</strong> {{ rec.latitude }}, {{ rec.longitude }}</div>
+    <div class="map-wrap"><iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={{ rec.latitude }},{{ rec.longitude }}&z=10&output=embed"></iframe></div>
+  </div>
+  <div class="card">
+    <h3>Current</h3>
+    {% set cur = data.current %}
+    {% if cur.weather and cur.weather[0].icon %}<img src="https://openweathermap.org/img/wn/{{ cur.weather[0].icon }}@2x.png">{% endif %}
+    <div><strong>{{ cur.weather[0].main }}</strong> • {{ cur.weather[0].description }}</div>
+    <div>{{ cur.main.temp }}{{ units.temp }} (feels {{ cur.main.feels_like }}{{ units.temp }})</div>
+    <div>Humidity {{ cur.main.humidity }}% • Wind {{ cur.wind.speed }} {{ units.wind }}</div>
+    <div class="muted">As of {{ cur.dt | datetimeformat }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Forecast ({{ rec.start_date }} → {{ rec.end_date }})</h3>
+  <div class="row">
+    {% for d in data.daily %}
+      <div class="tile">
+        <div class="label">{{ d.date }}</div>
+        <img src="{{ d.icon_url }}">
+        <div class="mono">H: {{ d.temp_max }}{{ units.temp }} • L: {{ d.temp_min }}{{ units.temp }}</div>
+        <div class="label">Wind max: {{ d.wind_max }} {{ units.wind }} • POP: {{ d.pop_max }}%</div>
+      </div>
+    {% else %}
+      <div class="muted">No forecast days available in the chosen range.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>Travel Tips</h3>
+  <div><strong>Best time to travel:</strong> {{ visit_tip or "—" }}</div>
+  {% if safety %}<div><strong>Safety index:</strong> {{ safety.score }} / 100 — {{ safety.advice }}</div>{% endif %}
+</div>
+
+{% if videos %}
+<div class="card">
+  <h3>Recommended videos</h3>
+  <div class="video-grid">
+    {% for v in videos %}
+      <div>
+        <iframe src="https://www.youtube.com/embed/{{ v.videoId }}" title="{{ v.title }}" allowfullscreen loading="lazy"></iframe>
+        <div class="label"><a href="{{ v.url }}" target="_blank" rel="noreferrer">{{ v.title }}</a></div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+</body></html>

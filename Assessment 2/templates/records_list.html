@@ -1,0 +1,14 @@
+
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records</title><link rel="stylesheet" href="/static/styles.css"></head><body>
+<div class="container"><header class="page-header">
+  <h1>Saved Weather Requests <span class="badge">by {{ site_owner }}</span></h1>
+  <nav class="nav"><a class="btn" href="/">🏠 Live Weather</a><a class="btn" href="/records/new">➕ New</a></nav>
+</header>
+<table class="table"><thead><tr><th>ID</th><th>Label</th><th>Query</th><th>Dates</th><th>Units</th><th>Actions</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.location_label }}</td><td>{{ r.query_text }}</td><td>{{ r.start_date }} → {{ r.end_date }}</td><td>{{ r.units }}</td>
+<td><a class="btn" href="{{ url_for('records_view', record_id=r.id) }}">View</a>
+<a class="btn" href="{{ url_for('records_edit', record_id=r.id) }}">Edit</a>
+<form style="display:inline" method="post" action="{{ url_for('records_delete', record_id=r.id) }}"><button class="btn danger" onclick="return confirm('Delete record #{{r.id}}?')">Delete</button></form>
+</td></tr>{% endfor %}</tbody></table></div></body></html>

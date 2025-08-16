@@ -1,0 +1,15 @@
+
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Record</title><link rel="stylesheet" href="/static/styles.css"></head><body>
+<div class="container"><header class="page-header">
+  <h1>Create Weather Request <span class="badge">by {{ site_owner }}</span></h1>
+  <nav class="nav"><a class="btn" href="/">🏠 Live Weather</a><a class="btn" href="/records">📄 Records</a></nav>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<ul class="flash">{% for cat,msg in messages %}<li class="{{cat}}">{{ msg }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+<form method="post" class="form">
+<label>Location (city/landmark/zip or "lat,lon")</label><input name="query" placeholder="e.g. 60616 or New York or 41.88,-87.63" required>
+<label>Start date</label><input name="start_date" type="date" required>
+<label>End date</label><input name="end_date" type="date" required>
+<label>Units</label><select name="units"><option value="metric">Metric (°C, m/s)</option><option value="imperial">US (°F, mph)</option><option value="standard">Standard (K, m/s)</option></select>
+<button class="btn">Create & Fetch</button></form></div></body></html>

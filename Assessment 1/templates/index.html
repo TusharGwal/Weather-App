@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title> Weather App(OpenWeather)</title>
+  <style>
+    body{font-family:system-ui,Arial,sans-serif;margin:0;padding:24px;background:#0b1220;color:#e8eefc}
+    .row{display:flex;flex-wrap:wrap;gap:12px}
+    .tile{flex:1 1 180px;background:#0f1729;border:1px solid #1e2a46;border-radius:12px;padding:12px}
+    .big{font-size:40px}
+    .label{color:#9fb0d1;font-size:14px}
+  </style>
+</head>
+<body>
+  <h1>Weather App</h1>
+  <form id="f">
+    <input id="q" placeholder="city, landmark, zip, or lat,lon" />
+    <select id="units">
+      <option value="metric">Metric (°C, m/s)</option>
+      <option value="imperial">US (°F, mph)</option>
+      <option value="standard">Standard (K)</option>
+    </select>
+    <button>Get</button>
+    <button type="button" id="loc">Use My Location</button>
+  </form>
+  <pre id="err" style="color:#f99"></pre>
+
+  <h3 id="loclbl"></h3>
+  <div id="current" class="row"></div>
+  <h3>5-Day Forecast</h3>
+  <div id="forecast" class="row"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+function tile(label, value){ return `<div class="tile"><div class="label">${label}</div><div>${value}</div></div>`; }
+function img(url){ return url ? `<img src="${url}" alt="" width="64" height="64">` : ""; }
+
+function render(data){
+  $("#err").textContent = "";
+  $("#loclbl").textContent = data.location_label || "";
+  const c = data.current;
+  $("#current").innerHTML = [
+    tile("Now", img(c.icon_url)),
+    tile("Temp", `<span class="big">${Math.round(c.temperature)}${data.units.temp}</span>`),
+    tile("Feels Like", `${Math.round(c.feels_like)}${data.units.temp}`),
+    tile("Wind", `${c.wind_speed ?? "-"} ${data.units.wind}`),
+    tile("Humidity", `${c.humidity}%`),
+    tile("Pressure", `${c.pressure} hPa`)
+  ].join("");
+
+  $("#forecast").innerHTML = data.daily.map(d => `
+    <div class="tile">
+      <div class="label">${new Date(d.date).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}</div>
+      ${img(d.icon_url)}
+      <div>H: ${Math.round(d.temp_max)}${data.units.temp} • L: ${Math.round(d.temp_min)}${data.units.temp}</div>
+      <div class="label">Wind max: ${d.wind_max} ${data.units.wind} • POP: ${d.pop_max}%</div>
+    </div>
+  `).join("");
+}
+
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  const units = $("#units").value;
+  const res = await fetch("/api/weather?" + new URLSearchParams({q, units}));
+  const data = await res.json();
+  render(data);
+});
+
+$("#loc").addEventListener("click", () => {
+  const units = $("#units").value;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
+    const res = await fetch("/api/weather?" + new URLSearchParams({lat: latitude, lon: longitude, units}));
+    const data = await res.json();
+    render(data);
+  }, (err) => { $("#err").textContent = err.message; }, { enableHighAccuracy: true });
+});
+</script>
+</body>
+</html>
